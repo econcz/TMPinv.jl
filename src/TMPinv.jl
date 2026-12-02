@@ -214,8 +214,8 @@ model, `S` is ignored (with a warning).
   Models](https://github.com/econcz/TMPinv.jl#reduced-block-wise-models).
 - `sweep_limit` (*Integer*, default = *100*): Maximum number of block sweeps
   in the reduced model (ignored in the full model). The sweeps stop when the
-  largest change of a cell between two sweeps is below `tolerance` · max(1,
-  max |x|); if this is not reached within `sweep_limit` sweeps, a warning is
+  largest change of a cell between two sweeps is below `tolerance` · max |x|
+  (`tolerance` for a zero table); if this is not reached within `sweep_limit` sweeps, a warning is
   issued and the last table is returned. The number of sweeps performed is
   `result.sweeps`.
 - `symmetric` (*Bool*, default = `false`): If `true`, enforces symmetry of
@@ -263,7 +263,8 @@ reduced model); see the CLSP.jl documentation for the details.
 - `r` (*Integer*, default = *1*): Number of refinement iterations for the
   pseudoinverse-based estimator (used only with model rows `M`). For `r` >
   1, the misfit of the model rows is moved into residual slacks, which
-  changes the estimator.
+  changes the estimator. In the reduced model with more than one block,
+  only `r` = 1 is supported (a `TMPinvError` otherwise).
 - `final` (*Bool* or `nothing`, default = `nothing` (`true`)): If `true`,
   Step 2 (the convex correction) is solved; if `false`, `x` is the Step 1
   estimate.
@@ -485,6 +486,19 @@ function _tmpinv_instance(; S, M, b_row, b_col, b_val, i, j, zero_diagonal,
     (i != 1 || j != 1) &&
         throw(TMPinvError("Grouped totals (i, j > 1) are not supported in " *
                           "the reduced model."))
+    # the residual-sign refinement (r > 1) builds the slacks of a block from
+    # the residuals of that block, which change between the block updates,
+    # so that the sweeps do not minimize a common objective (a 4×4 table
+    # with unit totals and a known unit diagonal, x ≥ 0, whose only solution
+    # is the identity, gave 0.625 on the diagonal with reduced = (3, 3),
+    # r = 2 and every block "optimal"); one block is the full model; an
+    # invalid r is left to CLSP (CLSPError)
+    r_ = get(kwargs, :r, 1)
+    (r_ isa Real && !(r_ isa Bool) && isfinite(r_) && r_ > 1 &&
+     (m > reduced[1] - 1 || p > reduced[2] - 1)) &&
+        throw(TMPinvError("r > 1 (the residual-sign refinement) is not " *
+                          "supported in the reduced model with more than " *
+                          "one block; use r = 1 or the full model."))
     sweep_limit = _whole(sweep_limit, "sweep_limit")
     m_subset    = Int(min(reduced[1], typemax(Int32))) - 1
     p_subset    = Int(min(reduced[2], typemax(Int32))) - 1
@@ -572,7 +586,10 @@ function _tmpinv_instance(; S, M, b_row, b_col, b_val, i, j, zero_diagonal,
             rep[rs, cs] .= _failed(tmp)
         end
         change = maximum(abs.(x .- x_prev))
-        if change < tol * max(1.0, maximum(abs, x))
+        # relative to the table (1 if it is 0): with max(1, max|x|), a table
+        # in units of 1e-9 stopped after one sweep
+        x_max  = maximum(abs, x)
+        if change < tol * (x_max > 0 ? x_max : 1.0)
             converged = true
             break
         end

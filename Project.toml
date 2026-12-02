@@ -1,7 +1,7 @@
 name = "TMPinv"
 uuid = "957e2e37-9c70-4cd6-8671-fcf4a623c488"
 authors = ["Ilya Bolotov <29724411+econcz@users.noreply.github.com>"]
-version = "1.0.0"
+version = "1.0.1"
 
 [deps]
 CLSP = "a65e49ba-345a-4264-b9c0-86190a3d426b"
@@ -9,7 +9,7 @@ LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 
 [compat]
-CLSP = "1"
+CLSP = "1.0.1"
 LinearAlgebra = "1"
 Printf = "1"
 julia = "1.10"

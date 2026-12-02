@@ -109,4 +109,28 @@ end
     @test r.model.residual / u <= 1e-6
 end
 
+
+@testset "1.0.1: r > 1 and units in the reduced model" begin
+    M4 = zeros(4, 16); for k in 1:4; M4[k, (k - 1) * 4 + k] = 1.0; end
+    I4 = [i == j ? 1.0 : 0.0 for i in 1:4, j in 1:4]
+    kw = (b_row = ones(4), b_col = ones(4), M = M4, b_val = ones(4),
+          bounds = (0.0, nothing))
+    @test_throws TMPinvError tmpinv(; kw..., r = 2, reduced = (3, 3))
+    @test isapprox(quiet(() -> tmpinv(; kw..., r = 1, reduced = (3, 3))).x,
+                   I4; atol = 1e-6)
+    @test isapprox(tmpinv(; kw..., r = 2).x, I4; atol = 1e-8)
+    T4  = [7.0 1 4 0; 1 8 2 4; 0 2 9 3; 3 5 1 6]
+    ref = nothing
+    for s in (1.0, 1e-4, 1e-9, 1e6)
+        r = quiet(() -> tmpinv(b_row = vec(sum(T4, dims = 2)) .* s,
+                               b_col = vec(sum(T4, dims = 1)) .* s, M = M4,
+                               b_val = [T4[k, k] for k in 1:4] .* s,
+                               bounds = (0.0, nothing), reduced = (3, 3)))
+        @test all(isfinite, r.x)
+        ref === nothing && (ref = r)
+        @test r.sweeps == ref.sweeps
+        @test isapprox(r.x ./ s, ref.x; rtol = 1e-6, atol = 1e-6)
+    end
+end
+
 end
