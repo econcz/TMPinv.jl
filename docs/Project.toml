@@ -1,0 +1,9 @@
+[deps]
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+TMPinv = "957e2e37-9c70-4cd6-8671-fcf4a623c488"
+
+[sources]
+TMPinv = {path = ".."}
+
+[compat]
+Documenter = "1"
