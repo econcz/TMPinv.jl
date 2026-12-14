@@ -22,7 +22,7 @@ The package requires Julia ≥ 1.10 and CLSPModels.jl ≥ 1.0.0 (with JuMP, OSQP
 
 ## Documentation
 
-The [documentation](https://econcz.github.io/TMPinv.jl/stable/) describes the method, the examples and every argument:
+The [development documentation](https://econcz.github.io/TMPinv.jl/dev/) follows `main`. The [stable documentation](https://econcz.github.io/TMPinv.jl/stable/) covers the latest release:
 
 - [How TMPinv Works](https://econcz.github.io/TMPinv.jl/stable/method/)
 - [Examples](https://econcz.github.io/TMPinv.jl/stable/examples/)
